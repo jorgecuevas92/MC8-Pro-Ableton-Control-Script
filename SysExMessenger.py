@@ -1,6 +1,6 @@
 import logging
 
-logger = logging.getLogger(__name__)
+log = logging.getLogger(__name__)
 
 # Extracted color mappings to keep the class definition clean and readable
 ABLETON_TO_MC8_COLORS = {
@@ -101,14 +101,20 @@ class SysExMessenger:
         "send_long_name": 0x03,
         "send_message": 0x04,
         "send_other_data": 0x05,
-        "send_bank_name": 0x10
+        "send_bank_name": 0x10,
+         "bank_state_changed": 0x11
     }
 
     IGNORE_BYTE = 0x7F
 
-    def __init__(self, send_midi_callback):
+    def __init__(self, send_midi_callback, matrix_modes=None):
         self._send_midi = send_midi_callback
+        self._matrix_modes = matrix_modes
         self._transaction_id = 0
+
+
+    def set_matrix_modes(self, matrix_modes):
+        self._matrix_modes = matrix_modes
 
     @staticmethod
     def _calculate_checksum(sysex_bytes):
@@ -216,6 +222,13 @@ class SysExMessenger:
         Validates the structure, verifies checksum, 
         and logs error codes sent back from the hardware.
         """
+        if midi_bytes[0] == 0x05:
+            entered = bool(midi_bytes[1])  # payload byte, just before checksum + 0xF7
+            if entered:
+                self._matrix_modes.pop_mode("null")
+            else:
+                self._matrix_modes.push_mode("null")
+
         # Minimum valid packet length (18 bytes)
         if len(midi_bytes) < 18:
             return
@@ -231,8 +244,8 @@ class SysExMessenger:
         received_cs = midi_bytes[16]
 
         if calculated_cs != received_cs:
-            logger.error(
-                f"[SysEx Error] Inbound Ack package failed checksum verification! "
+            log.error(
+                f"[SysEx Error] Inbound package failed checksum verification! "
                 f"Expected: {calculated_cs}, Received: {received_cs}"
             )
             return
@@ -242,4 +255,4 @@ class SysExMessenger:
         ack_status = self.ACK_CODES.get(ack_code, f"UNKNOWN ERROR CODE ({hex(ack_code)})")
 
         if ack_code != 0x00:
-            logger.error(f"[Hardware Alert] Transaction ID {transaction_id} reported error: {ack_status}")
+            log.error(f"[Hardware Alert] Transaction ID {transaction_id} reported error: {ack_status}")

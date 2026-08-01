@@ -2,8 +2,6 @@
 from ableton.v3.control_surface import ElementsBase, MIDI_NOTE_TYPE, MIDI_CC_TYPE
 from ableton.v3.control_surface.elements import ButtonElement, ButtonMatrixElement, SysexElement
 
-from .SysExMessenger import SysExMessenger
-
 import string, logging
 log = logging.getLogger(__name__)
 
@@ -134,9 +132,6 @@ class MC8ProButtonElement(ButtonElement):
         else:
             # If the element is currently being destroyed/rebuilt, drop the message safely.
             pass
-
-
-
 
 class MC8SysexResponseElement(SysexElement):
     def __init__(self, *a, **k):

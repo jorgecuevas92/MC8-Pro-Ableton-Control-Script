@@ -1,7 +1,10 @@
 from ableton.v3.control_surface.mode import EnablingAddLayerMode, ModesComponent, CallFunctionMode
 from ableton.v3.control_surface import Layer
 
-def create_matrix_modes(session, session_navigation, slot_focus):
+def create_matrix_modes(control_surface, session, session_navigation, slot_focus):
+
+    MANAGED_COMPONENTS = ("Session", "Session_Navigation", "Transport", "Recording", "Slot_Focus")  # whatever you actually built/care about
+
     modes = ModesComponent(name="Matrix_Modes")
     
     modes.add_mode("launch", [
@@ -26,6 +29,21 @@ def create_matrix_modes(session, session_navigation, slot_focus):
                     on_exit_fn=lambda: session.set_enabled(True)),
             CallFunctionMode(on_enter_fn=slot_focus.set_static_labels_deferred),
     ])
+
+    modes.add_mode("null", [
+        CallFunctionMode(
+        on_enter_fn=lambda: _disable_all(),
+        on_exit_fn=lambda: _enable_all(),
+        ),
+    ])
+
+    def _disable_all():
+        for name in MANAGED_COMPONENTS:
+            control_surface.component_map[name].set_enabled(False)
+
+    def _enable_all():
+        for name in MANAGED_COMPONENTS:
+            control_surface.component_map[name].set_enabled(True)
 
     modes.selected_mode = "launch"
     return modes

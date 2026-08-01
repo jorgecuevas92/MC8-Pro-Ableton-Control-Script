@@ -21,17 +21,19 @@ class MC8ProControlSurface(ControlSurface):
 
         sysex_messenger = SysExMessenger(send_midi_callback=self._send_midi)
 
-        self.elements.set_sysex_messenger(sysex_messenger)
-
         session = self.component_map["Session"]
         session_navigation = self.component_map["Session_Navigation"]
         slot_focus = self.component_map["Slot_Focus"]
 
         slot_focus.set_session_ring(session._session_ring)
 
-        matrix_modes = create_matrix_modes(session, session_navigation, slot_focus)
+        matrix_modes = create_matrix_modes(self, session, session_navigation, slot_focus)
+
         self.component_map["Matrix_Modes"] = matrix_modes
         slot_focus.set_matrix_modes(matrix_modes)
+        sysex_messenger.set_matrix_modes(matrix_modes)
+
+        self.elements.set_sysex_messenger(sysex_messenger)
         slot_focus.set_sysex_messenger(sysex_messenger)
 
         matrix_modes.set_enabled(True)
