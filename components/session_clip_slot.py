@@ -2,9 +2,7 @@ from ableton.v3.base import depends, const
 from .clip_slot import ClipSlotComponent as ClipSlotComponentBase
 from ableton.v3.control_surface.controls import ButtonControl
 
-
-
-import logging, time
+import logging
 log = logging.getLogger(__name__)
 
 class SessionClipSlotComponent(ClipSlotComponentBase):

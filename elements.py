@@ -22,14 +22,14 @@ class MC8ProElements(ElementsBase):
             "switch_i":63,  "switch_j":64,    "switch_k":65,  "switch_l":66,    
   
             # Page 3
-            # "switch_i": 63,
-            # "switch_j": 64,
-            # "switch_k": 65,
-            # "switch_l": 66,
-            # "switch_m": 67,
-            # "switch_n": 68,
-            # "switch_o": 69,
-            # "switch_p": 70,
+            # "switch_i": 71, "switch_j": 72, "switch_k": 73, "switch_l": 74,
+            # "switch_m": 75, "switch_n": 76, "switch_o": 77, "switch_p": 78,
+
+            #Modifiers
+            "double_switch_p":79,
+            "double_switch_l":80,
+            "long_switch_p": 81,
+            "long_switch_l": 82
         }
 
         for index ,(name, cc) in enumerate(_button_dict.items()):
@@ -82,6 +82,7 @@ class MC8ProButtonElement(ButtonElement):
     def __init__(self, sysex_messenger=None, *a, **k):
         super().__init__(*a, **k)
         self._sysex_messenger = sysex_messenger
+        self._suppress_set_light = False
 
         # Debounce
         self._last_led_value = None
@@ -95,6 +96,14 @@ class MC8ProButtonElement(ButtonElement):
             suffix = element_name.split("_")[-1]
             if len(suffix) == 1 and suffix in string.ascii_lowercase:
                 self.preset_id = ord(suffix) - ord('a')
+
+    def suppress_set_light(self, suppress=True):
+        self._suppress_set_light = suppress
+
+    def set_light(self, *a, **k):
+        if self._suppress_set_light:
+            return
+        super().set_light(*a, **k)
 
     def set_display_name(self, name_str):
         if name_str == self._last_name:

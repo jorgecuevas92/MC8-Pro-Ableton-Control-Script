@@ -8,12 +8,16 @@ def create_matrix_modes(control_surface, session, session_navigation, slot_focus
     modes = ModesComponent(name="Matrix_Modes")
     
     modes.add_mode("launch", [
-        EnablingAddLayerMode(component=session, layer=Layer(clip_launch_buttons="clip_launch_matrix")),
+        EnablingAddLayerMode(component=session, layer=Layer(
+            clip_launch_buttons="clip_launch_matrix",
+            scene_0_launch_button="long_switch_p",
+            scene_1_launch_button="long_switch_l",
+        )),
         EnablingAddLayerMode(component=session_navigation, layer=Layer(
             page_up_button="switch_p",
             page_down_button="switch_l",
-            page_left_button="switch_d",
-            page_right_button="switch_h",
+            page_left_button="double_switch_p",
+            page_right_button="double_switch_l",    
         )),
     ])
 

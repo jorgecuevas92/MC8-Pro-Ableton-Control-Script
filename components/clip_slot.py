@@ -29,7 +29,7 @@ class ClipSlotComponent(ClipSlotComponentBase):
 
             if is_filled:
                 element.set_background_color(self._clip_slot.clip.color_index)
-                element._do_send_value(127 if self._clip_slot.is_playing else 0)
+                # element._do_send_value(127 if self._clip_slot.is_playing else 0)
             else:
                 element.set_background_color(69)
                 element._do_send_value(0)
