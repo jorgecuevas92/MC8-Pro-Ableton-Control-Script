@@ -32,5 +32,5 @@ class SessionClipSlotComponent(ClipSlotComponentBase):
         self._on_launch_button_released()
 
     def _on_long_press(self):
-        if self._slot_focus is not None:
+        if self._clip_slot is not None:
             self._slot_focus.set_focus(self._clip_slot.canonical_parent, self._clip_slot)

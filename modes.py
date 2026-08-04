@@ -25,8 +25,9 @@ def create_matrix_modes(control_surface, session, session_navigation, slot_focus
         EnablingAddLayerMode(component=slot_focus, layer=Layer(
             launch_button="switch_m",
             stop_button= "switch_n",
-            empty_button="switch_o",
+            record_button="switch_o",
             exit_focus_button="switch_p",
+            exit_focus_with_copy_button="long_switch_p",
             chain_switches="chain_selector_matrix",
             )),
             CallFunctionMode(on_enter_fn=lambda: session.set_enabled(False),

@@ -2,7 +2,7 @@ from ableton.v3.control_surface import Component
 from ableton.v3.control_surface.controls import ButtonControl, control_list
 from ableton.v3.base import listenable_property
 from ableton.v3.base import task
-from ableton.v3.live import liveobj_valid
+from ableton.v3.live import liveobj_valid, action
 
 from .focus_clip_slot import FocusClipSlotComponent
 
@@ -18,6 +18,8 @@ class SlotFocusComponent(Component):
         self._matrix_modes = None
         self._focused_track = None
         self._focused_clip_slot = None
+        self._copied_clip_slot = None
+
         self._focus_clip_slot = FocusClipSlotComponent(parent=self)
         self._chain_selector_slot = self.register_slot(None, self._update_chain_switches, "value")
 
@@ -34,19 +36,45 @@ class SlotFocusComponent(Component):
     def set_sysex_messenger(self, messenger):
         self._sysex_messenger = messenger
 
-    empty_button = ButtonControl(color=None)
     stop_button = ButtonControl(color=None)
+    record_button = ButtonControl(color=None)
     exit_focus_button = ButtonControl(color=None)
+    exit_focus_with_copy_button = ButtonControl(color=None)
     chain_switches = control_list(ButtonControl, control_count=4)
 
     @exit_focus_button.pressed
     def exit_focus_button(self, _):
         self.clear_focus()
 
-    @stop_button.pressed
-    def stop_button(self, _):
+    @exit_focus_with_copy_button.pressed
+    def exit_focus_with_copy_button(self, _):
+        self._toggle_copy_paste()
+        self.clear_focus()
+
+    @record_button.released_immediately
+    def record_button(self, _):
+        if self._focused_track.can_be_armed:
+            self.focused_track.arm = not self.focused_track.arm
+
+    @record_button.pressed_delayed
+    def record_button(self, _):
+        if self._focused_clip_slot.has_clip:
+            self.delete_focused_clip()
+
+    @stop_button.released_immediately
+    def stop_button(self, button):
+        if button._double_click_context.click_count > 0:
+            return
         if liveobj_valid(self._focused_track):
             self._focused_track.stop_all_clips()
+
+    @stop_button.pressed_delayed
+    def stop_button(self, _):
+        self._focused_clip_slot.has_stop_button = not self._focused_clip_slot.has_stop_button
+
+    @stop_button.double_clicked
+    def stop_button(self, button):
+        self._toggle_copy_paste()
 
     @listenable_property
     def focused_track(self):
@@ -79,9 +107,6 @@ class SlotFocusComponent(Component):
 
         if self._matrix_modes is not None:
             self._matrix_modes.selected_mode = "focus"
-
-        if self.focused_track.can_be_armed:
-            self.focused_track.arm = True
 
     def clear_focus(self):
         if self.focused_track.can_be_armed:
@@ -150,15 +175,31 @@ class SlotFocusComponent(Component):
                 element.set_background_color(69)
                 element._do_send_value(0)
 
-    def record_into_focused_slot(self):
-        """PLACEHOLDER: arm + trigger recording into self._focused_clip_slot."""
-        raise NotImplementedError
+    def _toggle_copy_paste(self):
+        if self._copied_clip_slot is None:
+            if liveobj_valid(self._focused_clip_slot) and self._focused_clip_slot.has_clip:
+                self._copied_clip_slot = self._focused_clip_slot
+        else:
+            if liveobj_valid(self._focused_clip_slot) and self._can_paste_into(self._focused_clip_slot):
+                self._copied_clip_slot.duplicate_clip_to(self._focused_clip_slot)
+            self._copied_clip_slot = None
+
+    def _can_paste_into(self, destination_slot):
+        source_clip = self._copied_clip_slot.clip
+        if not liveobj_valid(source_clip):
+            return False
+        destination_track = destination_slot.canonical_parent
+        return source_clip.is_audio_clip == destination_track.has_audio_input
+
+    def delete_focused_clip(self):
+        if liveobj_valid(self._focused_clip_slot):
+            action.delete(self._focused_clip_slot)
 
     def set_static_labels_deferred(self):
         self._tasks.add(task.sequence(task.wait(0), task.run(self.set_static_labels)))
 
     def set_static_labels(self):
-        for control, label in ((self.stop_button, "\\s"), (self.exit_focus_button, "\\K")):
+        for control, label in ((self.stop_button, "\\s"),(self.record_button, "\\c") , (self.exit_focus_button, "\\K")):
             element = control._control_element
             if element is not None:
                 element.set_display_name(label)
