@@ -102,7 +102,7 @@ class SysExMessenger:
         padded_name = name_str[:32].ljust(32, " ")
         ascii_payload = [ord(char) & 0x7F for char in padded_name]
 
-        self._send_packet("send_bank_name", ascii_payload)
+        self._send_packet("send_bank_name", button_index, ascii_payload)
 
     def send_led_sysex(self, button_index, color):
         """Constructs and sends preset LED/Color configurations."""
