@@ -103,7 +103,7 @@ class SessionNavigationComponent(SessionNavigationComponentBase):
         up_char = "^" if self._can_scroll_up() else " "
         left_char = "[<]" if self._can_scroll_left() else " "
         self._page_up_element.set_display_name(f"{up_char} {left_char} (=>)")
-        self._page_up_element.set_background_color(69)
+        self._page_up_element.set_background_color(70)
 
     def _update_switch_l_display(self):
         if self._page_down_element is None:
@@ -111,4 +111,4 @@ class SessionNavigationComponent(SessionNavigationComponentBase):
         down_char = "v" if self._can_scroll_down() else " "
         right_char = "[>]" if self._can_scroll_right() else " "
         self._page_down_element.set_display_name(f"{down_char} {right_char} (=>)")
-        self._page_down_element.set_background_color(69)
+        self._page_down_element.set_background_color(70)

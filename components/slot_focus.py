@@ -172,7 +172,7 @@ class SlotFocusComponent(Component):
                 element._do_send_value(127 if index == self._current_chain_index() else 0)
             else:
                 element.set_display_name("")
-                element.set_background_color(69)
+                element.set_background_color(70)
                 element._do_send_value(0)
 
     def _toggle_copy_paste(self):

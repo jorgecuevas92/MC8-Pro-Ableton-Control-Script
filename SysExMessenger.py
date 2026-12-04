@@ -1,80 +1,8 @@
 import logging
+from .mc8_colors import MC8_COLOR_TABLE as ABLETON_TO_MC8_SYSEX
 
 log = logging.getLogger(__name__)
 
-# Extracted color mappings to keep the class definition clean and readable
-ABLETON_TO_MC8_COLORS = {
-    0: (59, 123),   # LIGHT_PINK
-    1: (51, 115),   # LIGHT_SALMON
-    2: (47, 111),   # GOLD
-    3: (50, 114),   # LIGHT_YELLOW
-    4: (12, 26),    # PALE_GREEN
-    5: (29, 93),    # AQUA
-    6: (10, 24),    # LIGHT_BLUE
-    7: (33, 97),    # LIGHT_STEEL_BLUE
-    8: (45, 109),   # THISTLE
-    9: (38, 102),   # LAVENDER
-    10: (56, 120),  # SALMON
-    11: (52, 116),  # TOMATO
-    12: (48, 112),  # KHAKI
-    13: (7, 21),    # KHAKI
-    14: (1, 15),    # GREEN
-    15: (30, 94),   # TURQUOISE
-    16: (31, 95),   # CADET_BLUE
-    17: (32, 96),   # STEEL_BLUE
-    18: (13, 27),   # PALE_PURPLE
-    19: (61, 125),  # PALE_VIOLET_RED
-    20: (60, 124),  # HOT_PINK
-    21: (53, 117),  # ORANGE_RED
-    22: (34, 98),   # TAN
-    23: (4, 18),    # YELLOW
-    24: (1, 15),    # GREEN
-    25: (39, 103),  # TEAL
-    26: (2, 16),    # BLUE
-    27: (2, 16),    # BLUE
-    28: (44, 108),  # BLUE_VIOLET
-    29: (5, 19),    # PINK
-    30: (9, 23),    # RED
-    31: (54, 118),  # DARK_ORANGE
-    32: (35, 99),   # BROWN
-    33: (4, 18),    # YELLOW
-    34: (1, 15),    # GREEN
-    35: (39, 103),  # TEAL
-    36: (2, 16),    # BLUE
-    37: (2, 16),    # BLUE
-    38: (3, 17),    # PURPLE
-    39: (11, 25),   # DARK_PINK
-    40: (55, 119),  # INDIAN_RED
-    41: (8, 22),    # ORANGE
-    42: (49, 113),  # DARK_KHAKI
-    43: (42, 106),  # OLIVE
-    44: (40, 104),  # DARK_SEA_GREEN
-    45: (39, 103),  # TEAL
-    46: (31, 95),   # CADET_BLUE
-    47: (32, 96),   # STEEL_BLUE
-    48: (46, 110),  # REBECCA_PURPLE
-    49: (3, 17),    # PURPLE
-    50: (57, 121),  # FIRE_BRICK
-    51: (37, 101),  # MAROON
-    52: (35, 99),   # BROWN
-    53: (42, 106),  # OLIVE
-    54: (41, 105),  # FOREST_GREEN
-    55: (39, 103),  # TEAL
-    56: (31, 95),   # CADET_BLUE
-    57: (43, 107),  # INDIGO
-    58: (43, 107),  # INDIGO
-    59: (3, 17),    # PURPLE
-    60: (58, 122),  # DARK_RED
-    61: (37, 101),  # MAROON
-    62: (35, 99),   # BROWN
-    63: (42, 106),  # OLIVE
-    64: (14, 28),   # DARK_GREEN
-    65: (39, 103),  # TEAL
-    66: (7, 21),    # WHITE
-    67: (62, 126),  # LIGHT_GRAY
-    68: (63, 127),  # SLATE_GRAY
-    69: (49, 49),    # BLACK
-}
 
 
 class SysExMessenger:
@@ -106,6 +34,9 @@ class SysExMessenger:
     }
 
     IGNORE_BYTE = 0x7F
+
+    MC8_WHITE = 0x30  # 48
+    MC8_BLACK = 0x31  # 49
 
     def __init__(self, send_midi_callback, matrix_modes=None):
         self._send_midi = send_midi_callback
@@ -175,7 +106,8 @@ class SysExMessenger:
 
     def send_led_sysex(self, button_index, color):
         """Constructs and sends preset LED/Color configurations."""
-        full_color, dim_color = ABLETON_TO_MC8_COLORS.get(color, (self.IGNORE_BYTE, self.IGNORE_BYTE))
+
+        full_color, dim_color = ABLETON_TO_MC8_SYSEX[color]
 
         payload = [
             0x01,  # Preset Toggle: 7F = ON, 00 = OFF, Other = IGNORE
@@ -196,23 +128,25 @@ class SysExMessenger:
         self._send_packet("send_other_data", button_index, payload)
 
     def send_background_sysex(self, button_index, color):
-        """Constructs and sends preset background color configurations."""
-        full_color, dim_color = ABLETON_TO_MC8_COLORS.get(color, (self.IGNORE_BYTE, self.IGNORE_BYTE))
+        """Constructs and sends preset background and text color configurations."""
+        full_color, dim_color, white_text = ABLETON_TO_MC8_SYSEX[color]
+        full_text = self.MC8_WHITE if white_text else self.MC8_BLACK
+        dim_text = self.MC8_WHITE  # dim = hatch with black, so white always reads best
 
         payload = [
             0x01,  # Preset Toggle: 7F = ON, 00 = OFF, Other = IGNORE
             0x01,  # Preset Blink: 7F = ON, 00 = OFF, Other = IGNORE
             0x01,  # Preset Message Scroll Mode: 7F = ON, 00 = OFF, Other = IGNORE
             0x7F,  # Preset Global Toggle Group
-            self.IGNORE_BYTE,        # Pos 1 LED Color
-            self.IGNORE_BYTE,       # Pos 2 LED Color
-            self.IGNORE_BYTE, # Shift LED Color
-            self.IGNORE_BYTE, # Pos 1 Text Color
-            self.IGNORE_BYTE, # Pos 2 Text Color
-            self.IGNORE_BYTE, # Shift Text Color
-            dim_color, # Pos 1 Background Color
-            full_color, # Pos 2 Background Color
-            self.IGNORE_BYTE  # Shift Background Color
+            self.IGNORE_BYTE,  # Pos 1 LED Color
+            self.IGNORE_BYTE,  # Pos 2 LED Color
+            self.IGNORE_BYTE,  # Shift LED Color
+            dim_text,          # Pos 1 Text Color
+            full_text,         # Pos 2 Text Color
+            self.IGNORE_BYTE,  # Shift Text Color
+            dim_color,         # Pos 1 Background Color
+            full_color,        # Pos 2 Background Color
+            self.IGNORE_BYTE,  # Shift Background Color
         ]
 
         self._send_packet("send_other_data", button_index, payload)
